@@ -1,0 +1,53 @@
+name: Runner Diagnostic
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/runner-diagnostic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-diagnostic:
+    name: Verify GitHub-hosted runner and Flutter setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Inspect runner allocation
+        run: |
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_NAME=$RUNNER_NAME"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          uname -a
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Verify Flutter toolchain
+        run: |
+          flutter --version
+          flutter doctor -v
+
+      - name: Check whether application source exists
+        shell: bash
+        run: |
+          if [[ -f pubspec.yaml ]]; then
+            echo "pubspec.yaml found. This repository contains a Flutter project."
+          else
+            echo "::notice::No pubspec.yaml found. Runner diagnostic only; no application build was attempted."
+          fi
